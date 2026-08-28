@@ -43,7 +43,7 @@ magnitude clearly is not: the untargeted reduction ranges from +3% (barely
 anything) to +68%. Quote the mean with the range attached, or not at all.
 
 All three gates pass: round-trip age MAE **0.55 years** and top-1% incomes
-recovered within **11.9%**; discriminator AUC **0.674** against a target of
+recovered within **11.9%**; discriminator AUC **0.65** against a target of
 0.75; soft/hard aggregate gap under **0.2%** against a tolerance of 2%.
 
 ### Where the untargeted gain comes from
@@ -97,6 +97,15 @@ where they should start to earn their keep.
 The mode-seeking monitor (decoded household-income IQR and household-size
 spread on a fixed latent batch, tracked through the fit) stays within 4% of its
 starting value in every configuration, in both directions. No contraction.
+
+## Seeing it on actual households
+
+`python demo.py` samples 50 households, fits `g_phi`, and re-decodes the *same*
+50 latent vectors with the *same* random draws — so any difference in a row is
+the perturbation, not sampling noise. `--scenario` swaps the held-out-wave
+targets for a deliberately strong made-up set, which makes the mechanism much
+easier to see. Both transcripts and the person-level microdata are in
+`results/demo_*`.
 
 ## Design notes
 
@@ -152,7 +161,12 @@ plan's 10-component latent GMM turned out to be the binding constraint on gate
 at 0.97. Almost all of it was that FRS ages are integers while decoded ages were
 continuous — a gradient-boosted tree spots that instantly, and it says nothing
 about the distribution. Holding one model fixed and rounding sampled ages to
-whole years (which is simply correct) took AUC from **0.97 to 0.72**. The second
+whole years (which is simply correct) took AUC from **0.97 to 0.72**. A third,
+found while building `demo.py`: per-slot sampling noise could leave a household
+reading "31, 27, 23, 16, 20", while every real FRS row is age-sorted. Restoring
+the canonical order changes no statistic — they are all invariant to order
+within a household — but removes another free signal, and took AUC to
+**0.65**. The second
 artefact was the top-code: `AGE80` caps at 80, so no real record exceeds it, but
 the sampling noise was smearing that spike across 78-84. Capping sampled ages at
 80 took AUC from **0.713 to 0.678** on the model measured at the time (0.674 in
@@ -203,6 +217,7 @@ reported a spurious 50% spread collapse. It runs on a fixed batch now.
 | `evaluate.py` | the three gates |
 | `figures.py` | one figure per gate |
 | `run.py` | CLI: `data`, `train`, `gates`, `all`, `sweep`, `lamsweep`, `modes`, `replicate` |
+| `demo.py` | 50 households, before and after a fit — the concrete walk-through |
 
 ## Running it
 
@@ -215,6 +230,9 @@ python run.py sweep        # beta sweep, scored on gates 1 and 2
 python run.py lamsweep     # clamp sweep: does tightening help or hurt?
 python run.py modes        # soft/hard gap for both threshold relaxations
 python run.py replicate    # gate 3 across independently trained VAEs (~25 min)
+
+python demo.py             # 50 households, before and after fitting to targets
+python demo.py --scenario  # same, against a deliberately strong made-up target set
 ```
 
 Artefacts land in `runs/`, which is git-ignored: it holds the raw FRS `.tab`

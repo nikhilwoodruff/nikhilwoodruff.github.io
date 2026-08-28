@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import contextlib
 from dataclasses import dataclass
 
 import numpy as np
@@ -22,6 +23,25 @@ from data import HouseholdData
 from perturb import fit_perturbation, generate, soft_aggregates
 from stats import ALL_STATS, TARGETED, UNTARGETED, Population, hard_stats
 from vae import HouseholdVAE, LatentSampler, reference_condition, wave_onehot
+
+@contextlib.contextmanager
+def deterministic_eval():
+    """Run evaluation single-threaded, so results are bitwise reproducible.
+
+    Multi-threaded float reduction order is not deterministic, and it does not
+    stay in the last bits: it moves the fitted latent GMM, then which side of a
+    Bernoulli threshold a household lands on, and ends up worth a few
+    thousandths of discriminator AUC between identical commands. Training is
+    left multi-threaded on purpose -- its non-reproducibility is real, and
+    `run.py replicate` is the measurement of it rather than a workaround.
+    """
+    threads = torch.get_num_threads()
+    torch.set_num_threads(1)
+    try:
+        yield
+    finally:
+        torch.set_num_threads(threads)
+
 
 AGE_BANDS = [(0, 16), (16, 30), (30, 45), (45, 65), (65, 200)]
 INCOME_BANDS = [(0, 1), (1, 12_500), (12_500, 30_000), (30_000, 50_000),

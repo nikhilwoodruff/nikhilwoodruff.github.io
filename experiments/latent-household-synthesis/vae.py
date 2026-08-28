@@ -177,9 +177,20 @@ class HouseholdVAE(nn.Module):
         log_inc = log_inc.clamp(min=0.0)
 
         zero_inc = (rand(heads.zero_logit) < heads.zero_logit.sigmoid()).float()
+        log_inc = log_inc * (1 - zero_inc)
+
+        # Restore the canonical order. Per-slot noise is independent, so it can
+        # push slot k below slot k+1 and leave a household reading
+        # "31, 27, 23, 16, 20". Every statistic here is invariant to the order
+        # within a household, so this changes no number -- but the layout is
+        # supposed to be age-sorted, and microdata that is not looks wrong.
+        key = age * present - (1 - present)  # absent slots sort last
+        order = key.argsort(dim=1, descending=True, stable=True)
+        present, age, zero_inc, log_inc = (
+            t.gather(1, order) for t in (present, age, zero_inc, log_inc)
+        )
         x = torch.cat(
-            [present, age * present, zero_inc * present, log_inc * present * (1 - zero_inc)],
-            dim=1,
+            [present, age * present, zero_inc * present, log_inc * present], dim=1
         )
         return x.cpu().numpy()
 

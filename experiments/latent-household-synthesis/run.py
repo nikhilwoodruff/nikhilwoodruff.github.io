@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import sys
 from pathlib import Path
@@ -356,8 +357,9 @@ def cmd_replicate(cfg: Config, args) -> None:
         c = cfg.replace(seed=k, ensemble_size=args.replicate_fits, n_synth=20_000)
         c.ensure_dirs()
         _banner(f"replicate {k + 1}/{args.replicates}  (seed {k})")
-        d, model, sampler = _load(c)
-        g3 = evaluate.gate3_experiment(c, model, sampler, d, verbose=False)
+        d, model, sampler = _load(c)   # training stays multi-threaded on purpose
+        with evaluate.deterministic_eval():
+            g3 = evaluate.gate3_experiment(c, model, sampler, d, verbose=False)
         e = g3.ensemble_table
         t, u = e[e.kind == "targeted"], e[e.kind == "untargeted"]
         rows.append({
@@ -427,6 +429,21 @@ def main(argv=None) -> int:
 
     cfg = _cfg_from_args(args)
     cfg.ensure_dirs()
+
+    # Commands that publish numbers run single-threaded, so re-running one gives
+    # the same answer. `replicate` is excluded on purpose: it varies the VAE,
+    # and multi-threaded training is what makes each replicate a fresh draw.
+    determinism = (
+        contextlib.nullcontext()
+        if args.command == "replicate"
+        else evaluate.deterministic_eval()
+    )
+    with determinism:
+        _dispatch(cfg, args)
+    return 0
+
+
+def _dispatch(cfg: Config, args) -> None:
     if args.command == "data":
         cmd_data(cfg, args)
     elif args.command == "train":
@@ -445,7 +462,6 @@ def main(argv=None) -> int:
         cmd_modes(cfg, args)
     elif args.command == "replicate":
         cmd_replicate(cfg, args)
-    return 0
 
 
 if __name__ == "__main__":
