@@ -24,3 +24,11 @@ yarn-error.log*
 
 # notebooks
 **/.ipynb_checkpoints/
+
+# python
+.venv/
+__pycache__/
+*.pyc
+
+# experiment artefacts (licensed FRS microdata, checkpoints, figures)
+experiments/*/runs/
