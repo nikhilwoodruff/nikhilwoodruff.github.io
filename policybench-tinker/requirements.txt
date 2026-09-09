@@ -1,0 +1,12 @@
+# PolicyBench itself (prompt contract, PolicyEngine reference outputs, scorer).
+# Pin to the commit whose frozen public test set is copied under data/public_test.
+policybench @ git+https://github.com/PolicyEngine/policybench@c7aaffe9bc6f1cf2e0f09fc3114560576c97cf71
+# policybench's own lock pins these; newer policyengine-core rejects a
+# policyengine-us 1.723.0 parameter file, and newer policyengine-us renames inputs.
+policyengine-core==3.27.1
+policyengine-us==1.723.0
+
+# Thinking Machines fine-tuning API and helpers (Inkling renderer/tokenizer).
+tinker>=0.27.2
+tinker-cookbook
+tml-renderers>=0.1.0

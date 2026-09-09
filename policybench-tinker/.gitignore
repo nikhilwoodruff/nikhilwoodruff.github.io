@@ -1,0 +1,5 @@
+data/train/
+results/
+runs/
+*.h5
+__pycache__/
