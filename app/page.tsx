@@ -34,7 +34,7 @@ const projects: Project[] = [
     name: "PolicyEngine",
     href: "https://policyengine.org",
     description:
-      "Co-found PolicyEngine to generalise this capability work to all tax and welfare policy, and improve the frontier of government fiscal policy analysis in the UK and US.",
+      "Co-found PolicyEngine to generalise this work to all tax and welfare policy, and improve the frontier of government fiscal policy analysis in the UK and US.",
     writing: {
       pieces: [
         {
@@ -51,7 +51,7 @@ const projects: Project[] = [
     name: "No10 Data Science",
     href: "https://fellows.ai.gov.uk",
     description:
-      "Integrate this capability into the centre of UK government, and make similar levels of capability improvements in related fields.",
+      "Integrate this capability into the centre of UK government, and make similar levels of improvement in related fields.",
   },
 ];
 
